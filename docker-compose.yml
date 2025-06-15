@@ -1,0 +1,67 @@
+# Specify the Docker Compose file format version
+version: '3.8'
+
+# Define the services (containers) that make up your application
+services:
+  # Service for the Rails application
+  app:
+    # Build the image using the Dockerfile located in the current directory
+    build:
+      context: .
+      dockerfile: Dockerfile # Points to the comprehensive Dockerfile you provided
+    # REMOVED VOLUME MOUNT:
+    # The 'volumes: - .:/rails' line has been removed. This ensures the container
+    # runs with the application code as built into the image, where line endings
+    # and ruby.exe references have been fixed by the Dockerfile's RUN commands.
+    # This is typical for a production-like deployment.
+    # Updated Port Mapping: Map host port 8080 to container port 80
+    ports:
+      - "8080:80"
+    # Link the application service to the database service.
+    depends_on:
+      - db
+    # Set environment variables for the Rails application to connect to the PostgreSQL database
+    environment:
+      RAILS_ENV: production # Ensures Rails runs in production mode
+      # DATABASE_URL uses the 'db' service name as the host
+      DATABASE_URL: postgresql://postgres:password@db:5432/my_rails_app_production # Matches POSTGRES_DB in 'db' service
+      # --- IMPORTANT: PASTE YOUR GENERATED SECRET_KEY_BASE HERE ---
+      # Generate this by running 'bundle exec rails secret' in your project directory
+      SECRET_KEY_BASE: 13528ccf89b04f4637350d05fa816df3412fa1fd76f37b0ac46433a0e270107445ceb4b5216098edf852f0c2c872c0538ccef83794bbae3fe03f317bfaa2863f
+      # -------------------------------------------------------------
+
+    # Modified 'command' to include a wait loop for the database.
+    # This ensures the app waits until the DB is truly ready before running migrations and starting the server.
+    command: >
+      bash -c "
+        echo 'Waiting for PostgreSQL to be ready...' && \
+        until pg_isready -h db -p 5432 -U postgres; do \
+          echo 'PostgreSQL is unavailable - sleeping'; \
+          sleep 1; \
+        done; \
+        echo 'PostgreSQL is ready! Running migrations...'; \
+        /rails/bin/rails db:migrate && \
+        echo 'Migrations complete. Starting Rails server...'; \
+        /rails/bin/rails server -b 0.0.0.0 -p 80
+      "
+
+  # Service for the PostgreSQL database
+  db:
+    # Use the official PostgreSQL image directly (no Dockerfile.db needed unless you customize it)
+    image: postgres:16-alpine # Using a specific version is good practice for stability.
+    # Persist database data to a named volume on the host.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Set environment variables for the PostgreSQL container
+    environment:
+      POSTGRES_DB: my_rails_app_production # Database name (matches DATABASE_URL in 'app' service)
+      POSTGRES_USER: postgres             # Database user
+      POSTGRES_PASSWORD: password         # Database password
+    # Map port 5432 on the host to port 5432 in the container (optional, but useful for connecting with external tools)
+    ports:
+      - "5432:5432"
+
+# Define named volumes for data persistence
+volumes:
+  postgres_data:
+  # bundle_cache: # Uncomment if you enable bundle_cache volume in 'app' service

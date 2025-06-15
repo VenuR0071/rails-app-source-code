@@ -1,0 +1,15 @@
+    # Use an official PostgreSQL image as the base image.
+    # Using a specific version (e.g., 16-alpine) is good practice for stability.
+    # 'alpine' versions are smaller and more secure, suitable for production.
+    FROM postgres:16-alpine
+
+    # No custom commands are typically needed for a basic PostgreSQL container,
+    # as the official image is well-configured.
+    # You can add custom initialization scripts here if needed (e.g., .sql files in /docker-entrypoint-initdb.d/)
+
+    # Expose the default PostgreSQL port (5432)
+    EXPOSE 5432
+
+    # The CMD is already defined by the official Postgres image, so no need to specify it here.
+    # The entrypoint script handles database initialization and starting the server.
+    

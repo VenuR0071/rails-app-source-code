@@ -1,0 +1,65 @@
+# config/database.yml
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  # For Docker Compose, the host name is the service name defined in docker-compose.yml.
+  # This makes the app connect to the 'db' service (your PostgreSQL container).
+  host: db
+  # The default PostgreSQL port is 5432.
+  port: 5432
+  # For details on connection pooling, see Rails configuration guide
+  # https://guides.rubyonrails.org/configuring.html#database-pooling
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # These environment variables should match what's set in your docker-compose.yml
+  # for the 'db' service (POSTGRES_USER and POSTGRES_PASSWORD).
+  username: <%= ENV.fetch("POSTGRES_USER") { "postgres" } %>
+  password: <%= ENV.fetch("POSTGRES_PASSWORD") { "password" } %>
+
+development:
+  <<: *default
+  database: my_rails_app_development # Matches POSTGRES_DB in docker-compose.yml for development
+
+test:
+  <<: *default
+  database: my_rails_app_test
+
+# As with config/credentials.yml, you never want to store sensitive information,
+# like your database password, in your source code. If your source code is
+# ever seen by anyone, they now have access to your database.
+#
+# Instead, provide the password or a full connection URL as an environment
+# variable when you boot the app. For example:
+#
+#   DATABASE_URL="postgres://myuser:mypass@localhost/somedatabase"
+#
+# If the connection URL is provided in the special DATABASE_URL environment
+# variable, Rails will automatically merge its configuration values on top of
+# the values provided in this file. Alternatively, you can specify a connection
+# URL environment variable explicitly:
+#
+#   production:
+#     url: <%= ENV["MY_APP_DATABASE_URL"] %>
+#
+# Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
+# for a full overview on how database connection configuration can be specified.
+#
+production:
+  primary: &primary_production
+    <<: *default
+    # The DATABASE_URL environment variable is provided by docker-compose.yml
+    # for the primary connection.
+    url: <%= ENV['DATABASE_URL'] %> # This should now be provided by Docker Compose
+    database: my_rails_app_production # This will be overridden if DATABASE_URL is set
+
+  cache:
+    <<: *primary_production # Inherits host, port, username, password from primary_production (which inherits from default)
+    database: my_rails_app_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production # Inherits host, port, username, password
+    database: my_rails_app_production_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production # Inherits host, port, username, password
+    database: my_rails_app_production_cable
+    migrations_paths: db/cable_migrate
